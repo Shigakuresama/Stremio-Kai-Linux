@@ -25,6 +25,19 @@ function setCache(key, data) {
   }
 }
 
+function findAssetByName(assets, patterns) {
+  return assets.find((asset) => {
+    const name = asset.name.toLowerCase();
+    return patterns.some((pattern) => name.includes(pattern));
+  });
+}
+
+function setDownloadHref(elementId, asset, fallbackUrl) {
+  const element = document.getElementById(elementId);
+  if (!element) return;
+  element.href = asset ? asset.browser_download_url : fallbackUrl;
+}
+
 // Fetch all releases and populate both the latest-release info and total downloads
 async function fetchReleaseData() {
   try {
@@ -44,20 +57,22 @@ async function fetchReleaseData() {
       document.getElementById("version-info").textContent =
         `Latest: ${latest.tag_name}`;
 
-      const installerAsset = latest.assets.find((asset) =>
-        asset.name.toLowerCase().includes(".exe"),
-      );
-      const portableAsset = latest.assets.find((asset) => {
-        const n = asset.name.toLowerCase();
-        return n.includes(".7z") || n.includes(".zip");
-      });
+      const linuxDebAsset = findAssetByName(latest.assets, [".deb"]);
+      const linuxPortableAsset = findAssetByName(latest.assets, [
+        ".tar.gz",
+        ".tgz",
+      ]);
+      const installerAsset = findAssetByName(latest.assets, [".exe"]);
+      const portableAsset = findAssetByName(latest.assets, [".7z", ".zip"]);
 
-      document.getElementById("download-installer").href = installerAsset
-        ? installerAsset.browser_download_url
-        : latest.html_url;
-      document.getElementById("download-portable").href = portableAsset
-        ? portableAsset.browser_download_url
-        : latest.html_url;
+      setDownloadHref("download-linux-deb", linuxDebAsset, latest.html_url);
+      setDownloadHref(
+        "download-linux-portable",
+        linuxPortableAsset,
+        latest.html_url,
+      );
+      setDownloadHref("download-installer", installerAsset, latest.html_url);
+      setDownloadHref("download-portable", portableAsset, latest.html_url);
     }
 
     // --- Total downloads across all releases ---
@@ -79,8 +94,10 @@ async function fetchReleaseData() {
     console.error("Error fetching release data:", error);
     document.getElementById("version-info").textContent =
       "Visit GitHub for latest version";
-    document.getElementById("download-installer").href = RELEASES_URL;
-    document.getElementById("download-portable").href = RELEASES_URL;
+    setDownloadHref("download-linux-deb", null, RELEASES_URL);
+    setDownloadHref("download-linux-portable", null, RELEASES_URL);
+    setDownloadHref("download-installer", null, RELEASES_URL);
+    setDownloadHref("download-portable", null, RELEASES_URL);
   }
 }
 

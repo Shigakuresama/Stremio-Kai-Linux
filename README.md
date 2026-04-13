@@ -9,7 +9,7 @@
   <p><i>A custom Stremio + MPV build that offers premium features and feels amazing—even on modest hardware.</i></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/PLATFORM-WINDOWS-0078d4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows Only">
+  <img src="https://img.shields.io/badge/PLATFORM-WINDOWS_%2B_LINUX-0078d4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows + Linux">
   <a href="https://github.com/allecsc/Stremio-Kai/releases/latest">
     <img src="https://img.shields.io/github/v/release/allecsc/Stremio-Kai?label=DOWNLOAD&style=for-the-badge&color=44cc11&logo=github" alt="Download">
   </a>
@@ -87,6 +87,7 @@ This blend of automation and precision tuning transforms the project from a conf
 <div align="center"><h2>🚀 Installation</h2></div>
 
 Stremio Kai is a completely self-contained, portable system. All dependencies—SVP, VapourSynth, MPV, shaders, and scripts—are included and pre-configured. No separate installation is required.  
+Windows downloads remain available, and Ubuntu-first Linux builds are now published alongside them.
 
 ### Installation Methods
 
@@ -118,6 +119,18 @@ winget uninstall Allecsc.StremioKai
 > To avoid Windows permission issues, **do not** extract to `C:\Program Files\`. Use a user-writeable directory such as `C:\Stremio-Kai` or any location on a non-system drive (e.g., `D:\Apps\Stremio-Kai`).
   
 4. Double-click `stremio.exe`. Log in to your account and enjoy the premium experience.
+
+## **Option 4: Ubuntu / Debian `.deb`**
+
+1. Download the **`stremio-kai_*_amd64.deb`** package from the [Releases Page](https://github.com/allecsc/Stremio-Kai/releases/latest)
+2. Install it with `sudo apt install ./stremio-kai_<version>_amd64.deb` or `sudo dpkg -i ./stremio-kai_<version>_amd64.deb`
+3. Launch **Stremio Kai** from your app menu or run `stremio-kai`
+
+## **Option 5: Portable Linux Tarball**
+
+1. Download the **`stremio-kai_*_linux_x64.tar.gz`** archive from the [Releases Page](https://github.com/allecsc/Stremio-Kai/releases/latest)
+2. Extract the archive into any writable folder
+3. Run `./stremio-kai` from the extracted directory
 
 ### 🔧 Configuration & Usage:
 * **🔌 Plug-and-Play:** Scripts and configurations are custom-tuned to work out of the box. No manual setup is required.
