@@ -77,13 +77,20 @@ fi
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
-resolved_repo_root="$(canonical_path "$repo_root")"
-resolved_stage_dir="$(canonical_path "$stage_dir")"
+resolved_source_portable_config="$(canonical_path "$repo_root/portable_config")"
+resolved_stage_portable_config="$(canonical_path "$stage_dir/portable_config")"
 
-if [[ "$resolved_stage_dir" == "$resolved_repo_root" ]]; then
+if [[ "$resolved_stage_portable_config" == "$resolved_source_portable_config" ]]; then
   echo "Refusing to use source tree as stage directory: $stage_dir" >&2
   exit 2
 fi
+
+case "$resolved_stage_portable_config" in
+  "$resolved_source_portable_config"/*)
+    echo "Refusing to stage portable_config inside the source portable_config tree: $stage_dir" >&2
+    exit 2
+    ;;
+esac
 
 mkdir -p "$stage_dir"
 rm -rf "$stage_dir/portable_config"

@@ -22,6 +22,7 @@ test -d "$stage_dir/portable_config/webmods"
 
 mkdir -p "$sandbox/build/linux/overlay/portable_config/script-opts"
 mkdir -p "$sandbox/portable_config"
+mkdir -p "$sandbox/portable_config/nested-stage"
 cp "$repo_root/build/linux/assemble_linux_bundle.sh" "$sandbox/build/linux/assemble_linux_bundle.sh"
 cp "$repo_root/build/linux/overlay/portable_config/script-opts/thumbfast.conf" "$sandbox/build/linux/overlay/portable_config/script-opts/thumbfast.conf"
 cp -a "$repo_root/portable_config/." "$sandbox/portable_config/"
@@ -36,3 +37,13 @@ set -e
 
 test "$guard_rc" -ne 0
 grep -q 'Refusing to use source tree as stage directory' <<<"$guard_output"
+
+set +e
+subtree_output="$(
+  cd "$sandbox" && bash build/linux/assemble_linux_bundle.sh --stage "$sandbox/portable_config/nested-stage" 2>&1
+)"
+subtree_rc=$?
+set -e
+
+test "$subtree_rc" -ne 0
+grep -q 'Refusing to stage portable_config inside the source portable_config tree' <<<"$subtree_output"
