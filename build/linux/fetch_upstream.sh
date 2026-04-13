@@ -47,15 +47,22 @@ with open(sys.argv[1], "r", encoding="utf-8") as fh:
 
 print(data["repo"])
 print(data["ref"])
+print(data["sha"])
 PY
 )
 
 repo="${upstream[0]}"
 ref="${upstream[1]}"
+expected_sha="${upstream[2]}"
 
 git clone "$repo" "$dest" >/dev/null
 (
   cd "$dest"
   git checkout --quiet "$ref"
-  git rev-parse HEAD
+  resolved_sha="$(git rev-parse HEAD)"
+  if [[ "$resolved_sha" != "$expected_sha" ]]; then
+    printf 'expected %s but resolved %s\n' "$expected_sha" "$resolved_sha" >&2
+    exit 1
+  fi
+  printf '%s\n' "$resolved_sha"
 )
