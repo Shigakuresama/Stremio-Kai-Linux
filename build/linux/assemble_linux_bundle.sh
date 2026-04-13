@@ -54,6 +54,11 @@ stage_dir=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --stage)
+      if [[ $# -lt 2 || -z "${2:-}" ]]; then
+        echo "Missing required --stage argument" >&2
+        usage >&2
+        exit 2
+      fi
       stage_dir="${2:-}"
       shift 2
       ;;

@@ -47,3 +47,14 @@ set -e
 
 test "$subtree_rc" -ne 0
 grep -q 'Refusing to stage portable_config inside the source portable_config tree' <<<"$subtree_output"
+
+set +e
+missing_output="$(
+  cd /tmp && bash "$assembler" --stage 2>&1
+)"
+missing_rc=$?
+set -e
+
+test "$missing_rc" -ne 0
+grep -q 'Missing required --stage argument' <<<"$missing_output"
+grep -q 'Usage: assemble_linux_bundle.sh --stage <dir>' <<<"$missing_output"
