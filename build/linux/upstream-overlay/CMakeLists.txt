@@ -15,7 +15,7 @@ find_package(OpenSSL REQUIRED)
 find_package(CURL REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 
-add_executable(stremio_kai
+add_executable(${PROJECT_NAME}
   src/main.cpp
   src/core/globals.cpp
   src/node/server.cpp
@@ -25,20 +25,20 @@ add_executable(stremio_kai
   src/platform/linux_platform.cpp
 )
 
-target_include_directories(stremio_kai PRIVATE
+target_include_directories(${PROJECT_NAME} PRIVATE
   ${GTK4_INCLUDE_DIRS}
   ${WEBKIT_INCLUDE_DIRS}
   ${MPV_INCLUDE_DIRS}
   ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-target_compile_options(stremio_kai PRIVATE
+target_compile_options(${PROJECT_NAME} PRIVATE
   ${GTK4_CFLAGS_OTHER}
   ${WEBKIT_CFLAGS_OTHER}
   ${MPV_CFLAGS_OTHER}
 )
 
-target_link_libraries(stremio_kai PRIVATE
+target_link_libraries(${PROJECT_NAME} PRIVATE
   ${GTK4_LIBRARIES}
   ${WEBKIT_LIBRARIES}
   ${MPV_LIBRARIES}

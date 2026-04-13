@@ -2,8 +2,10 @@
 
 #include <glib.h>
 
+#include <fstream>
 #include <filesystem>
 
+#include "../core/globals.h"
 #include "../platform/linux_platform.h"
 
 namespace stremio {
@@ -53,26 +55,16 @@ void SaveSettings() {
   }
 
   const std::filesystem::path settings_path(g_settingsPath);
-  std::filesystem::create_directories(settings_path.parent_path());
-
-  GKeyFile* key_file = g_key_file_new();
-  g_key_file_set_string(key_file, "General", "LaunchSource", "linux");
-  g_key_file_set_string(key_file, "General", "BundleSettingsPath",
-                        g_settingsPath.c_str());
-
-  gsize size = 0;
-  GError* error = nullptr;
-  gchar* contents = g_key_file_to_data(key_file, &size, &error);
-  if (contents != nullptr) {
-    g_file_set_contents(g_settingsPath.c_str(), contents, size, &error);
-    g_free(contents);
+  std::error_code ec;
+  if (std::filesystem::exists(settings_path, ec)) {
+    return;
   }
 
-  if (error != nullptr) {
-    g_error_free(error);
+  std::filesystem::create_directories(settings_path.parent_path(), ec);
+  std::ofstream settings_file(settings_path, std::ios::app);
+  if (settings_file.is_open()) {
+    settings_file.close();
   }
-
-  g_key_file_unref(key_file);
 }
 
 }  // namespace stremio

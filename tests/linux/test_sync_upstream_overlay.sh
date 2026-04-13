@@ -13,10 +13,10 @@ fetch_output="$(
 test -d "$workspace/upstream/.git"
 test -n "$fetch_output"
 
-(
+sync_output="$(
   cd /tmp
   "$sync_script" --upstream "$workspace/upstream"
-)
+)"
 
 for rel in \
   CMakeLists.txt \
@@ -38,7 +38,7 @@ do
 done
 
 grep -q '^project(stremio VERSION "5.0.20")$' "$workspace/upstream/CMakeLists.txt"
-grep -q 'add_executable(stremio_kai' "$workspace/upstream/CMakeLists.txt"
+grep -q 'add_executable(${PROJECT_NAME}' "$workspace/upstream/CMakeLists.txt"
 grep -q 'pkg_check_modules(GTK4 REQUIRED gtk4)' "$workspace/upstream/CMakeLists.txt"
 grep -q 'pkg_check_modules(WEBKIT REQUIRED webkitgtk-6.0)' "$workspace/upstream/CMakeLists.txt"
 grep -q 'pkg_check_modules(MPV REQUIRED mpv)' "$workspace/upstream/CMakeLists.txt"
@@ -51,6 +51,10 @@ grep -q 'portable_config/stremio-settings.ini' "$workspace/upstream/src/utils/co
 grep -q '/proc/self/exe' "$workspace/upstream/src/platform/linux_platform.cpp"
 grep -q 'BundleRoot' "$workspace/upstream/src/platform/linux_platform.cpp"
 grep -q 'PortableConfigDir' "$workspace/upstream/src/platform/linux_platform.cpp"
+grep -q 'Overlaid Linux files:' <<<"$sync_output"
+grep -q 'src/node/server.cpp' <<<"$sync_output"
+grep -q 'src/utils/config.cpp' <<<"$sync_output"
+grep -q 'src/platform/linux_platform.cpp' <<<"$sync_output"
 
 empty_upstream="$workspace/empty-upstream"
 mkdir -p "$empty_upstream"

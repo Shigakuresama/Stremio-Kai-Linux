@@ -56,7 +56,9 @@ files=(
   src/platform/linux_platform.cpp
 )
 
+printf 'Overlaid Linux files:\n'
 for rel in "${files[@]}"; do
+  printf '  %s\n' "$rel"
   mkdir -p "$(dirname "$upstream/$rel")"
   cp "$overlay_root/$rel" "$upstream/$rel"
 done
