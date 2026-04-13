@@ -5,6 +5,10 @@ usage() {
   printf 'Usage: %s --stage <dir> --launcher-bin <path> --runtime-bin <path-or-dir> --server-js <path-or-url> [--kai-assets <dir>] [--dry-run]\n' "${0##*/}" >&2
 }
 
+canonical_path() {
+  python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1"
+}
+
 script_path="$(readlink -f "${BASH_SOURCE[0]}")"
 script_dir="$(cd "$(dirname "$script_path")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
@@ -77,6 +81,16 @@ if [[ ! -e "$kai_assets" ]]; then
   printf 'missing Kai assets: %s\n' "$kai_assets" >&2
   exit 2
 fi
+
+resolved_repo_root="$(canonical_path "$repo_root")"
+resolved_stage_dir="$(canonical_path "$stage_dir")"
+
+case "$resolved_stage_dir" in
+  "$resolved_repo_root"|"$resolved_repo_root"/*)
+    printf 'Refusing to stage output inside the source tree: %s\n' "$stage_dir" >&2
+    exit 2
+    ;;
+esac
 
 rm -rf "$stage_dir"
 mkdir -p "$stage_dir"

@@ -3,7 +3,8 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 workspace="$(mktemp -d)"
-trap 'rm -rf "$workspace"' EXIT
+repo_local_stage="$(mktemp -d "$repo_root/.tmp-linux-stage.XXXXXX")"
+trap 'rm -rf "$workspace" "$repo_local_stage"' EXIT
 
 fake_source="$workspace/upstream-source"
 fake_build="$workspace/build"
@@ -241,3 +242,21 @@ no_source_bundle_output="$(
 
 grep -q 'fetch_upstream.sh' <<<"$no_source_bundle_output"
 test ! -d "$no_source_workspace/upstream"
+
+set +e
+repo_local_output="$(
+  "$repo_root/build/linux/build_linux_bundle.sh" \
+    --dest "$repo_local_stage" \
+    --workspace "$workspace/repo-local-workspace" \
+    --source "$fake_source" \
+    --runtime-bin "$fake_runtime" \
+    --server-js "$fake_server_js" \
+    --dry-run 2>&1
+)"
+repo_local_rc=$?
+set -e
+
+test "$repo_local_rc" -ne 0
+grep -q 'Refusing to stage output inside the source tree' <<<"$repo_local_output"
+test ! -e "$repo_local_stage/stremio"
+test ! -e "$repo_local_stage/server.js"
