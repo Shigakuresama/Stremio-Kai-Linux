@@ -1,5 +1,5 @@
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const RELEASES_URL = "https://github.com/allecsc/Stremio-Kai/releases/latest";
+const RELEASES_URL = "https://github.com/allecsc/Stremio-Kai/releases";
 
 // sessionStorage helper — returns parsed JSON or null
 function getCached(key) {
@@ -32,10 +32,18 @@ function findAssetByName(assets, patterns) {
   });
 }
 
-function setDownloadHref(elementId, asset, fallbackUrl) {
+function setDownloadState(
+  elementId,
+  asset,
+  fallbackUrl,
+  { hideWhenMissing = false } = {},
+) {
   const element = document.getElementById(elementId);
   if (!element) return;
   element.href = asset ? asset.browser_download_url : fallbackUrl;
+  if (hideWhenMissing) {
+    element.hidden = !asset;
+  }
 }
 
 // Fetch all releases and populate both the latest-release info and total downloads
@@ -57,22 +65,25 @@ async function fetchReleaseData() {
       document.getElementById("version-info").textContent =
         `Latest: ${latest.tag_name}`;
 
-      const linuxDebAsset = findAssetByName(latest.assets, [".deb"]);
+      const linuxDebAsset = findAssetByName(latest.assets, ["_amd64.deb"]);
       const linuxPortableAsset = findAssetByName(latest.assets, [
-        ".tar.gz",
-        ".tgz",
+        "_linux_x64.tar.gz",
+        "_linux_x64.tgz",
       ]);
       const installerAsset = findAssetByName(latest.assets, [".exe"]);
       const portableAsset = findAssetByName(latest.assets, [".7z", ".zip"]);
 
-      setDownloadHref("download-linux-deb", linuxDebAsset, latest.html_url);
-      setDownloadHref(
+      setDownloadState("download-linux-deb", linuxDebAsset, latest.html_url, {
+        hideWhenMissing: true,
+      });
+      setDownloadState(
         "download-linux-portable",
         linuxPortableAsset,
         latest.html_url,
+        { hideWhenMissing: true },
       );
-      setDownloadHref("download-installer", installerAsset, latest.html_url);
-      setDownloadHref("download-portable", portableAsset, latest.html_url);
+      setDownloadState("download-installer", installerAsset, latest.html_url);
+      setDownloadState("download-portable", portableAsset, latest.html_url);
     }
 
     // --- Total downloads across all releases ---
@@ -94,10 +105,14 @@ async function fetchReleaseData() {
     console.error("Error fetching release data:", error);
     document.getElementById("version-info").textContent =
       "Visit GitHub for latest version";
-    setDownloadHref("download-linux-deb", null, RELEASES_URL);
-    setDownloadHref("download-linux-portable", null, RELEASES_URL);
-    setDownloadHref("download-installer", null, RELEASES_URL);
-    setDownloadHref("download-portable", null, RELEASES_URL);
+    setDownloadState("download-linux-deb", null, RELEASES_URL, {
+      hideWhenMissing: true,
+    });
+    setDownloadState("download-linux-portable", null, RELEASES_URL, {
+      hideWhenMissing: true,
+    });
+    setDownloadState("download-installer", null, RELEASES_URL);
+    setDownloadState("download-portable", null, RELEASES_URL);
   }
 }
 
