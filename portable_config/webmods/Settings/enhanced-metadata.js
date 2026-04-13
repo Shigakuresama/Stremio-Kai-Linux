@@ -29,7 +29,11 @@
 
     // General Settings Info
     get CURRENT_VERSION() {
-      return window.KaiUpdatePlugin?.config?.CURRENT_VERSION || "4.3.0";
+      return (
+        window.KaiUpdatePlugin?.config?.CURRENT_VERSION ||
+        window.__stremioKai?.kaiVersion ||
+        "4.6.2"
+      );
     },
     GITHUB_URL: "https://github.com/allecsc/Stremio-Kai",
 

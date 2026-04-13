@@ -4,6 +4,7 @@
 
 #include "core/globals.h"
 #include "node/server.h"
+#include "player/player.h"
 #include "platform/linux_platform.h"
 #include "utils/config.h"
 #include "utils/helpers.h"
@@ -18,13 +19,18 @@ void OnActivate(GtkApplication* app, gpointer) {
 
   const char* bootstrap_url =
       static_cast<const char*>(g_object_get_data(G_OBJECT(app), "bootstrap-url"));
+  GtkOverlay* overlay = GTK_OVERLAY(gtk_overlay_new());
+  GtkWidget* player_area = stremio::CreatePlayerArea();
   GtkWidget* web_view = stremio::CreateWebView(bootstrap_url ? bootstrap_url : "");
-  gtk_window_set_child(GTK_WINDOW(window), web_view);
+  gtk_overlay_set_child(overlay, player_area);
+  gtk_overlay_add_overlay(overlay, web_view);
+  gtk_window_set_child(GTK_WINDOW(window), GTK_WIDGET(overlay));
   gtk_window_present(GTK_WINDOW(window));
 }
 
 void OnShutdown(GtkApplication*, gpointer) {
   stremio::StopNodeServer();
+  stremio::CleanupPlayer();
   stremio::SaveSettings();
 }
 

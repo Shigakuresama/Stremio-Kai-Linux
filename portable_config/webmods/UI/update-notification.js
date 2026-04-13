@@ -11,7 +11,13 @@
 
   // Configuration
   window.KaiUpdatePlugin.config = {
-    CURRENT_VERSION: "4.5.0",
+    get CURRENT_VERSION() {
+      return (
+        window.__stremioKai?.kaiVersion ||
+        window.__stremioKai?.shellVersion ||
+        "0.0.0"
+      ).replace(/^v/i, "");
+    },
     REPO_URL:
       "https://api.github.com/repos/allecsc/Stremio-Kai/releases/latest",
     RELEASES_URL: "https://allecsc.github.io/Stremio-Kai/changelog.html",

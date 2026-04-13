@@ -140,6 +140,45 @@ local SHADER_PRESETS = {
     hq = "~~/shaders/nlmeans.glsl;~~/shaders/Anime4K_Clamp_Highlights.glsl;~~/shaders/Anime4K_Restore_CNN_VL.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_VL.glsl;~~/shaders/Anime4K_Restore_CNN_M.glsl;~~/shaders/Anime4K_AutoDownscalePre_x2.glsl;~~/shaders/Anime4K_AutoDownscalePre_x4.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_M.glsl;~~/shaders/Anime4K_Thin_HQ.glsl;~~/shaders/Anime4K_Thin_Fast.glsl;~~/shaders/Anime4K_Thin_VeryFast.glsl"
 }
 
+local SHORTCUT_SHADER_PRESETS = {
+    ["anime4k-optimized"] = {
+        label = "Anime4K: Optimized+",
+        chain = SHADER_PRESETS.optimized
+    },
+    ["anime4k-fast"] = {
+        label = "Anime4K: Eye Candy (Fast)",
+        chain = SHADER_PRESETS.fast
+    },
+    ["anime4k-hq"] = {
+        label = "Anime4K: Eye Candy (HQ)",
+        chain = SHADER_PRESETS.hq
+    },
+    ["anime4k-mode-aa-hq"] = {
+        label = "Anime4K: Mode A+A (HQ)",
+        chain = "~~/shaders/Anime4K_Clamp_Highlights.glsl;~~/shaders/Anime4K_Restore_CNN_VL.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_VL.glsl;~~/shaders/Anime4K_Restore_CNN_M.glsl;~~/shaders/Anime4K_AutoDownscalePre_x2.glsl;~~/shaders/Anime4K_AutoDownscalePre_x4.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_M.glsl"
+    },
+    ["anime4k-mode-aa-fast"] = {
+        label = "Anime4K: Mode A+A (Fast)",
+        chain = "~~/shaders/Anime4K_Clamp_Highlights.glsl;~~/shaders/Anime4K_Restore_CNN_M.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_M.glsl;~~/shaders/Anime4K_Restore_CNN_S.glsl;~~/shaders/Anime4K_AutoDownscalePre_x2.glsl;~~/shaders/Anime4K_AutoDownscalePre_x4.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_S.glsl"
+    },
+    ["anime4k-mode-bb-hq"] = {
+        label = "Anime4K: Mode B+B (HQ)",
+        chain = "~~/shaders/Anime4K_Clamp_Highlights.glsl;~~/shaders/Anime4K_Restore_CNN_Soft_VL.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_VL.glsl;~~/shaders/Anime4K_AutoDownscalePre_x2.glsl;~~/shaders/Anime4K_AutoDownscalePre_x4.glsl;~~/shaders/Anime4K_Restore_CNN_Soft_M.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_M.glsl"
+    },
+    ["anime4k-mode-bb-fast"] = {
+        label = "Anime4K: Mode B+B (Fast)",
+        chain = "~~/shaders/Anime4K_Clamp_Highlights.glsl;~~/shaders/Anime4K_Restore_CNN_Soft_M.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_M.glsl;~~/shaders/Anime4K_AutoDownscalePre_x2.glsl;~~/shaders/Anime4K_AutoDownscalePre_x4.glsl;~~/shaders/Anime4K_Restore_CNN_Soft_S.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_S.glsl"
+    },
+    ["anime4k-mode-ca-hq"] = {
+        label = "Anime4K: Mode C+A (HQ)",
+        chain = "~~/shaders/Anime4K_Clamp_Highlights.glsl;~~/shaders/Anime4K_Upscale_Denoise_CNN_x2_VL.glsl;~~/shaders/Anime4K_AutoDownscalePre_x2.glsl;~~/shaders/Anime4K_AutoDownscalePre_x4.glsl;~~/shaders/Anime4K_Restore_CNN_M.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_M.glsl"
+    },
+    ["anime4k-mode-ca-fast"] = {
+        label = "Anime4K: Mode C+A (Fast)",
+        chain = "~~/shaders/Anime4K_Clamp_Highlights.glsl;~~/shaders/Anime4K_Upscale_Denoise_CNN_x2_M.glsl;~~/shaders/Anime4K_AutoDownscalePre_x2.glsl;~~/shaders/Anime4K_AutoDownscalePre_x4.glsl;~~/shaders/Anime4K_Restore_CNN_S.glsl;~~/shaders/Anime4K_Upscale_CNN_x2_S.glsl"
+    },
+}
+
 -- VF components (composable)
 local VF_FILTERS = {
     -- Base filters (always applied for anime)
@@ -328,6 +367,49 @@ local function remove_denoise_shaders(shader_chain)
         :gsub(";$", "")  -- Clean trailing semicolon
 end
 
+local function split_shader_chain(shader_chain)
+    local shader_list = {}
+    if not shader_chain or shader_chain == "" then
+        return shader_list
+    end
+
+    for shader_path in shader_chain:gmatch("[^;]+") do
+        local normalized = shader_path:match("^%s*(.-)%s*$")
+        if normalized and normalized ~= "" then
+            table.insert(shader_list, normalized)
+        end
+    end
+    return shader_list
+end
+
+local function set_shader_list(shader_list)
+    mp.set_property_native("glsl-shaders", shader_list)
+    return shader_list
+end
+
+local function set_shader_chain(shader_chain)
+    local shader_list = split_shader_chain(shader_chain)
+    set_shader_list(shader_list)
+    return shader_list
+end
+
+local function clear_all_shaders()
+    return set_shader_list({})
+end
+
+local function clear_anime4k_shaders()
+    local filtered = {}
+    local shader_list = mp.get_property_native("glsl-shaders") or {}
+    for _, shader_path in ipairs(shader_list) do
+        if type(shader_path) == "string" and
+           shader_path ~= "" and
+           not shader_path:find("Anime4K_", 1, true) then
+            table.insert(filtered, shader_path)
+        end
+    end
+    return set_shader_list(filtered)
+end
+
 -- Apply anime shader preset
 local function apply_anime_shaders(preset, is_legacy, is_hdr)
     local shader_chain = SHADER_PRESETS[preset] or SHADER_PRESETS.optimized
@@ -337,9 +419,9 @@ local function apply_anime_shaders(preset, is_legacy, is_hdr)
         shader_chain = remove_denoise_shaders(shader_chain)
         log("Removed denoise shaders for " .. (is_legacy and "legacy" or "HDR") .. " content")
     end
-    
-    log("Applying shader preset: " .. preset)
-    mp.set_property("glsl-shaders", shader_chain)
+
+    local shader_list = set_shader_chain(shader_chain)
+    log("Applying shader preset: " .. preset .. " (" .. tostring(#shader_list) .. " shaders)")
 end
 
 -- Apply anime VF chain (composable: base filter + optional SVP)
@@ -469,6 +551,35 @@ mp.register_script_message("cycle-visual-profile", function()
     local is_hdr_passthrough = stremio_metadata and stremio_metadata.hdr_passthrough
     local icc_enabled = stremio_metadata and stremio_metadata.icc_profile
     apply_visual_settings(current_visual_profile, icc_enabled, is_hdr_passthrough, true)
+end)
+
+local function apply_shortcut_shader_preset(message_name)
+    local preset = SHORTCUT_SHADER_PRESETS[message_name]
+    if not preset then
+        return
+    end
+
+    local shader_list = set_shader_chain(preset.chain)
+    mp.osd_message(preset.label, 3)
+    log("[Shaders] Applied " .. preset.label .. " (" .. tostring(#shader_list) .. " shaders)")
+end
+
+for message_name, _ in pairs(SHORTCUT_SHADER_PRESETS) do
+    mp.register_script_message(message_name, function()
+        apply_shortcut_shader_preset(message_name)
+    end)
+end
+
+mp.register_script_message("anime4k-off", function()
+    local shader_list = clear_anime4k_shaders()
+    mp.osd_message("Anime4K: OFF", 3)
+    log("[Shaders] Cleared Anime4K shaders (" .. tostring(#shader_list) .. " remaining)")
+end)
+
+mp.register_script_message("clear-all-shaders", function()
+    clear_all_shaders()
+    mp.osd_message("All Shaders: OFF", 3)
+    log("[Shaders] Cleared all GLSL shaders")
 end)
 
 -- Helper to apply audio filter non-destructively

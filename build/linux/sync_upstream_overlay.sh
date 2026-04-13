@@ -50,8 +50,12 @@ files=(
   src/utils/helpers.cpp
   src/utils/config.h
   src/utils/config.cpp
+  src/player/player.h
+  src/player/player.cpp
   src/webview/webview.h
   src/webview/webview.cpp
+  src/webview/kai_bridge.h
+  src/webview/kai_bridge.cpp
   src/platform/linux_platform.h
   src/platform/linux_platform.cpp
 )

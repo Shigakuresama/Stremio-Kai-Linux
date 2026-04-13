@@ -24,6 +24,7 @@ url_bundle="$workspace/url-bundle"
 no_source_workspace="$workspace/no-source-workspace"
 no_source_bundle="$workspace/no-source-bundle"
 fake_bin="$workspace/fake-bin"
+resolved_server_bundle="$workspace/resolved-server-bundle"
 
 mkdir -p \
   "$fake_source/src" \
@@ -40,7 +41,8 @@ mkdir -p \
   "$url_bundle" \
   "$no_source_workspace" \
   "$no_source_bundle" \
-  "$fake_bin"
+  "$fake_bin" \
+  "$resolved_server_bundle"
 
 cat > "$fake_source/CMakeLists.txt" <<'EOF_CMAKE'
 cmake_minimum_required(VERSION 3.16)
@@ -52,6 +54,17 @@ int main() {
   return 0;
 }
 EOF_MAIN
+
+mkdir -p "$fake_source/version"
+cat > "$fake_source/version/version-details.json" <<'EOF_VERSION_DETAILS'
+{
+  "files": {
+    "server.js": {
+      "url": "https://dl.strem.io/server/v4.20.15/desktop/server.js"
+    }
+  }
+}
+EOF_VERSION_DETAILS
 
 cat > "$fake_launcher" <<'EOF_LAUNCHER'
 #!/usr/bin/env bash
@@ -219,6 +232,20 @@ url_bundle_output="$(
 grep -q 'server.js' <<<"$url_bundle_output"
 test -f "$url_bundle/server.js"
 grep -q 'dry-run server.js placeholder' "$url_bundle/server.js"
+
+resolved_server_output="$(
+  "$repo_root/build/linux/build_linux_bundle.sh" \
+    --dest "$resolved_server_bundle" \
+    --workspace "$workspace/resolved-server-workspace" \
+    --source "$fake_source" \
+    --runtime-bin "$fake_runtime" \
+    --kai-assets "$custom_kai_assets" \
+    --dry-run
+)"
+
+grep -q 'https://dl.strem.io/server/v4.20.15/desktop/server.js' <<<"$resolved_server_output"
+test -f "$resolved_server_bundle/server.js"
+grep -q 'dry-run server.js placeholder' "$resolved_server_bundle/server.js"
 
 cat > "$fake_bin/git" <<'EOF_GIT'
 #!/usr/bin/env bash

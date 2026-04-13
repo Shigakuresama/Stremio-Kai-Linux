@@ -211,6 +211,7 @@ kbd, .keyboard-shortcut,
 .shortcut-container kbd {
     background: var(--background) !important;
     box-shadow: var(--box-shadow), var(--outer-glow) !important;
+    color: var(--primary-foreground-color) !important;
 }
 
 

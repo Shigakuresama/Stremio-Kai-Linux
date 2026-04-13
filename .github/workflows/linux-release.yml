@@ -54,14 +54,18 @@ jobs:
           stage_dir="$GITHUB_WORKSPACE/.linux-bundle"
           mkdir -p "$workspace" "$stage_dir"
 
-          server_js_url="${SERVER_JS_URL:-https://raw.githubusercontent.com/Zaarrg/stremio-community-v5/5.0.0-beta.21/server.js}"
           node_bin="$(command -v node)"
+          bundle_args=(
+            --dest "$stage_dir"
+            --workspace "$workspace"
+            --runtime-bin "$node_bin"
+          )
 
-          "$GITHUB_WORKSPACE/build/linux/build_linux_bundle.sh" \
-            --dest "$stage_dir" \
-            --workspace "$workspace" \
-            --runtime-bin "$node_bin" \
-            --server-js "$server_js_url"
+          if [[ -n "${SERVER_JS_URL:-}" ]]; then
+            bundle_args+=(--server-js "$SERVER_JS_URL")
+          fi
+
+          "$GITHUB_WORKSPACE/build/linux/build_linux_bundle.sh" "${bundle_args[@]}"
 
       - name: Smoke test staged bundle
         run: bash tests/linux/test_smoke_bundle.sh --stage "$GITHUB_WORKSPACE/.linux-bundle"

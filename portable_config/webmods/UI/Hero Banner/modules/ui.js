@@ -1,18 +1,6 @@
 // Ensure namespace exists
 window.HeroPlugin = window.HeroPlugin || {};
 
-// IMDb rating color calculation - uses shared utility from ratingsUtils
-const IMDbColorCalculator = {
-  calculateColor: (rating) => {
-    const ratingsUtils = window.MetadataModules?.ratingsUtils;
-    if (ratingsUtils) {
-      return ratingsUtils.getIMDbColor(rating);
-    }
-    // Fallback if shared util not loaded
-    return "rgb(245, 197, 24)"; // Default gold
-  },
-};
-
 window.HeroPlugin.UI = {
   // Cache for DOM elements to avoid repeated queries
   elements: {
@@ -70,8 +58,15 @@ window.HeroPlugin.UI = {
     const imdbRating = title.ratings?.imdb?.score || title.ratingsImdb;
     if (imdbRating) {
       hasRatings = true;
+      const getIMDbColor = (rating) => {
+        const ratingsUtils = window.MetadataModules?.ratingsUtils;
+        if (ratingsUtils) {
+          return ratingsUtils.getIMDbColor(rating);
+        }
+        return "rgb(245, 197, 24)";
+      };
       const imdbColor =
-        IMDbColorCalculator?.calculateColor?.(imdbRating) ||
+        getIMDbColor(imdbRating) ||
         "rgb(245, 197, 24)";
       html += `
                 <button class="hero-rating-item" onclick="event.stopPropagation(); window.open('https://www.imdb.com/title/${

@@ -69,18 +69,11 @@ bool StartNodeServer() {
   char* argv[] = {runtime_arg.data(), script_arg.data(), nullptr};
 
   GError* error = nullptr;
-  int stdout_fd = -1;
-  int stderr_fd = -1;
-  const gboolean launched = g_spawn_async_with_pipes(
-      nullptr, argv, nullptr, G_SPAWN_SEARCH_PATH, nullptr, nullptr, &g_nodePid,
-      nullptr, &stdout_fd, &stderr_fd, &error);
-
-  if (stdout_fd >= 0) {
-    close(stdout_fd);
-  }
-  if (stderr_fd >= 0) {
-    close(stderr_fd);
-  }
+  const GSpawnFlags flags = static_cast<GSpawnFlags>(
+      G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL |
+      G_SPAWN_STDERR_TO_DEV_NULL);
+  const gboolean launched = g_spawn_async(nullptr, argv, nullptr, flags,
+                                          nullptr, nullptr, &g_nodePid, &error);
 
   if (!launched) {
     if (error != nullptr) {

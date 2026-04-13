@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  printf 'Usage: %s --dest <dir> --workspace <dir> [--source <upstream checkout>] [--launcher-bin <path>] --runtime-bin <path-or-dir> --server-js <path-or-url> [--kai-assets <dir>] [--dry-run]\n' "${0##*/}" >&2
+  printf 'Usage: %s --dest <dir> --workspace <dir> [--source <upstream checkout>] [--launcher-bin <path>] --runtime-bin <path-or-dir> [--server-js <path-or-url>] [--kai-assets <dir>] [--dry-run]\n' "${0##*/}" >&2
 }
 
 script_path="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -17,6 +17,30 @@ runtime_bin=""
 server_js=""
 kai_assets="$repo_root/portable_config"
 dry_run=0
+
+resolve_server_js_from_source() {
+  local source_root="$1"
+  local version_details="$source_root/version/version-details.json"
+
+  if [[ ! -f "$version_details" ]]; then
+    printf '%s: unable to resolve server.js; missing %s\n' "${0##*/}" "$version_details" >&2
+    return 1
+  fi
+
+  python3 - "$version_details" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    data = json.load(fh)
+
+server_js = data.get("files", {}).get("server.js", {}).get("url", "")
+if not server_js:
+    raise SystemExit("version-details.json missing files.server.js.url")
+
+print(server_js)
+PY
+}
 
 while (($#)); do
   case "$1" in
@@ -70,7 +94,7 @@ while (($#)); do
   esac
 done
 
-if [[ -z "$dest" || -z "$workspace" || -z "$runtime_bin" || -z "$server_js" ]]; then
+if [[ -z "$dest" || -z "$workspace" || -z "$runtime_bin" ]]; then
   usage
   exit 2
 fi
@@ -120,6 +144,16 @@ else
     --source "$upstream_dir" \
     --build-dir "$build_dir"
 fi
+
+if [[ -z "$server_js" ]]; then
+  if ((dry_run)) && [[ -z "$source_dir" ]]; then
+    printf '%s: --server-js is required for dry-run without --source\n' "${0##*/}" >&2
+    exit 2
+  fi
+  server_js="$(resolve_server_js_from_source "$upstream_dir")"
+  printf '%s: resolved server.js from upstream metadata -> %s\n' "${0##*/}" "$server_js"
+fi
+
 printf '%s: staging runtime into %s\n' "${0##*/}" "$dest"
 stage_args=(
   --stage "$dest"
