@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+sync_script="$repo_root/build/linux/sync_upstream_overlay.sh"
+workspace="$(mktemp -d)"
+trap 'rm -rf "$workspace"' EXIT
+
+fetch_output="$(
+  "$repo_root/build/linux/fetch_upstream.sh" --dest "$workspace/upstream"
+)"
+
+test -d "$workspace/upstream/.git"
+test -n "$fetch_output"
+
+(
+  cd /tmp
+  "$sync_script" --upstream "$workspace/upstream"
+)
+
+for rel in \
+  CMakeLists.txt \
+  src/main.cpp \
+  src/core/globals.h \
+  src/core/globals.cpp \
+  src/node/server.h \
+  src/node/server.cpp \
+  src/utils/helpers.h \
+  src/utils/helpers.cpp \
+  src/utils/config.h \
+  src/utils/config.cpp \
+  src/webview/webview.h \
+  src/webview/webview.cpp \
+  src/platform/linux_platform.h \
+  src/platform/linux_platform.cpp
+do
+  cmp -s "$repo_root/build/linux/upstream-overlay/$rel" "$workspace/upstream/$rel"
+done
+
+grep -q '^project(stremio VERSION "5.0.20")$' "$workspace/upstream/CMakeLists.txt"
+grep -q 'add_executable(stremio_kai' "$workspace/upstream/CMakeLists.txt"
+grep -q 'pkg_check_modules(GTK4 REQUIRED gtk4)' "$workspace/upstream/CMakeLists.txt"
+grep -q 'pkg_check_modules(WEBKIT REQUIRED webkitgtk-6.0)' "$workspace/upstream/CMakeLists.txt"
+grep -q 'pkg_check_modules(MPV REQUIRED mpv)' "$workspace/upstream/CMakeLists.txt"
+
+grep -q -- '--webui-url=' "$workspace/upstream/src/main.cpp"
+grep -q -- '--streaming-server-disabled' "$workspace/upstream/src/main.cpp"
+grep -q 'stremio-runtime' "$workspace/upstream/src/node/server.cpp"
+grep -q 'server.js' "$workspace/upstream/src/node/server.cpp"
+grep -q 'portable_config/stremio-settings.ini' "$workspace/upstream/src/utils/config.cpp"
+grep -q '/proc/self/exe' "$workspace/upstream/src/platform/linux_platform.cpp"
+grep -q 'BundleRoot' "$workspace/upstream/src/platform/linux_platform.cpp"
+grep -q 'PortableConfigDir' "$workspace/upstream/src/platform/linux_platform.cpp"
+
+empty_upstream="$workspace/empty-upstream"
+mkdir -p "$empty_upstream"
+
+set +e
+failure_output="$(
+  cd /tmp
+  "$sync_script" --upstream "$empty_upstream" 2>&1
+)"
+failure_rc=$?
+set -e
+
+test "$failure_rc" -ne 0
+grep -q 'upstream checkout missing required structure' <<<"$failure_output"
