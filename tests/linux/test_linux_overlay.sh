@@ -6,6 +6,7 @@ assembler="$repo_root/build/linux/assemble_linux_bundle.sh"
 stage_dir="$(mktemp -d)"
 sandbox="$(mktemp -d)"
 trap 'rm -rf "$stage_dir" "$sandbox"' EXIT
+sandbox_assembler="$sandbox/build/linux/assemble_linux_bundle.sh"
 
 (
   cd /tmp
@@ -30,7 +31,7 @@ chmod +x "$sandbox/build/linux/assemble_linux_bundle.sh"
 
 set +e
 guard_output="$(
-  cd "$sandbox" && bash build/linux/assemble_linux_bundle.sh --stage "$sandbox" 2>&1
+  cd /tmp && bash "$sandbox_assembler" --stage "$sandbox" 2>&1
 )"
 guard_rc=$?
 set -e
@@ -40,13 +41,33 @@ grep -q 'Refusing to use source tree as stage directory' <<<"$guard_output"
 
 set +e
 subtree_output="$(
-  cd "$sandbox" && bash build/linux/assemble_linux_bundle.sh --stage "$sandbox/portable_config/nested-stage" 2>&1
+  cd /tmp && bash "$sandbox_assembler" --stage "$sandbox/portable_config/nested-stage" 2>&1
 )"
 subtree_rc=$?
 set -e
 
 test "$subtree_rc" -ne 0
 grep -q 'Refusing to stage portable_config inside the source portable_config tree' <<<"$subtree_output"
+
+set +e
+overlay_root_output="$(
+  cd /tmp && bash "$sandbox_assembler" --stage "$sandbox/build/linux/overlay/portable_config" 2>&1
+)"
+overlay_root_rc=$?
+set -e
+
+test "$overlay_root_rc" -ne 0
+grep -q 'Refusing to stage portable_config inside the source overlay portable_config tree' <<<"$overlay_root_output"
+
+set +e
+overlay_subtree_output="$(
+  cd /tmp && bash "$sandbox_assembler" --stage "$sandbox/build/linux/overlay/portable_config/nested-stage" 2>&1
+)"
+overlay_subtree_rc=$?
+set -e
+
+test "$overlay_subtree_rc" -ne 0
+grep -q 'Refusing to stage portable_config inside the source overlay portable_config tree' <<<"$overlay_subtree_output"
 
 set +e
 missing_output="$(

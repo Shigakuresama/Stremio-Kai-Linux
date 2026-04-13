@@ -83,6 +83,7 @@ fi
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
 resolved_source_portable_config="$(canonical_path "$repo_root/portable_config")"
+resolved_overlay_portable_config="$(canonical_path "$repo_root/build/linux/overlay/portable_config")"
 resolved_stage_portable_config="$(canonical_path "$stage_dir/portable_config")"
 
 if [[ "$resolved_stage_portable_config" == "$resolved_source_portable_config" ]]; then
@@ -93,6 +94,18 @@ fi
 case "$resolved_stage_portable_config" in
   "$resolved_source_portable_config"/*)
     echo "Refusing to stage portable_config inside the source portable_config tree: $stage_dir" >&2
+    exit 2
+    ;;
+esac
+
+if [[ "$resolved_stage_portable_config" == "$resolved_overlay_portable_config" ]]; then
+  echo "Refusing to use source overlay tree as stage directory: $stage_dir" >&2
+  exit 2
+fi
+
+case "$resolved_stage_portable_config" in
+  "$resolved_overlay_portable_config"/*)
+    echo "Refusing to stage portable_config inside the source overlay portable_config tree: $stage_dir" >&2
     exit 2
     ;;
 esac
