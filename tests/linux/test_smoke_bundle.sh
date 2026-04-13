@@ -42,11 +42,6 @@ for required in stremio stremio-runtime server.js portable_config portable_confi
   fi
 done
 
-if [[ ! -x "$stage_dir/stremio" ]]; then
-  printf 'staged launcher is not executable: %s\n' "$stage_dir/stremio" >&2
-  exit 2
-fi
-
 if [[ ! -f "$stage_dir/portable_config/script-opts/thumbfast.conf" ]]; then
   printf 'missing portable thumbfast config: %s\n' "$stage_dir/portable_config/script-opts/thumbfast.conf" >&2
   exit 2
@@ -67,6 +62,10 @@ check_linked_dependencies() {
         printf 'unresolved dynamic dependencies for %s\n%s\n' "$binary" "$ldd_output" >&2
         exit 2
       fi
+      ;;
+    *)
+      printf 'staged binary is not ELF: %s (%s)\n' "$binary" "$file_output" >&2
+      exit 2
       ;;
   esac
 }

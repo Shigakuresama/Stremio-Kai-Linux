@@ -2,6 +2,11 @@ name: linux-release
 
 on:
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: Debian package version override for manual runs
+        required: false
+        type: string
   push:
     tags:
       - 'v*'
@@ -14,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SERVER_JS_URL: ${{ vars.STREMIO_SERVER_JS_URL }}
+      RELEASE_VERSION: ${{ inputs.release_version }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -63,7 +69,19 @@ jobs:
         run: |
           output_dir="$GITHUB_WORKSPACE/dist"
           mkdir -p "$output_dir"
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_VERSION:-}"
+
+          if [[ -z "$version" ]]; then
+            if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+              version="${GITHUB_REF_NAME#v}"
+            else
+              version="0.0.0~dev${GITHUB_RUN_NUMBER}"
+            fi
+          fi
+
+          if [[ ! "$version" =~ ^[0-9] ]]; then
+            version="0.0.0~dev${GITHUB_RUN_NUMBER}"
+          fi
 
           "$GITHUB_WORKSPACE/build/linux/package_linux.sh" \
             --stage "$GITHUB_WORKSPACE/.linux-bundle" \
