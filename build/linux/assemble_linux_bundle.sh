@@ -80,7 +80,8 @@ if [[ -z "$stage_dir" ]]; then
   exit 2
 fi
 
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+script_path="$(canonical_path "${BASH_SOURCE[0]}")"
+script_dir="$(cd "$(dirname "$script_path")" && pwd)"
 repo_root="$(cd "$script_dir/../.." && pwd)"
 resolved_repo_root="$(canonical_path "$repo_root")"
 resolved_stage_dir="$(canonical_path "$stage_dir")"
