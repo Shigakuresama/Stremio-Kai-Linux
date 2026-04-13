@@ -68,11 +68,10 @@ workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
 
 deb_root="$workdir/deb-root"
-tar_root="$workdir/tar-root"
-mkdir -p "$deb_root" "$tar_root/usr/lib/stremio-kai"
+portable_root="$workdir/portable-root/stremio-kai"
+mkdir -p "$deb_root" "$portable_root"
 
 cp -a "$repo_root/packaging/linux/." "$deb_root/"
-cp -a "$repo_root/packaging/linux/usr/." "$tar_root/usr/"
 
 python3 - "$deb_root/DEBIAN/control" "$version" <<'PY'
 from pathlib import Path
@@ -88,13 +87,29 @@ PY
 
 mkdir -p "$deb_root/usr/lib/stremio-kai"
 cp -a "$stage_dir/." "$deb_root/usr/lib/stremio-kai/"
-cp -a "$stage_dir/." "$tar_root/usr/lib/stremio-kai/"
+cp -a "$stage_dir/." "$portable_root/"
+
+cat > "$portable_root/stremio-kai" <<'EOF_PORTABLE_LAUNCHER'
+#!/usr/bin/env bash
+set -euo pipefail
+
+script_path="$(readlink -f "${BASH_SOURCE[0]}")"
+script_dir="$(cd "$(dirname "$script_path")" && pwd)"
+
+if [[ ! -x "$script_dir/stremio" ]]; then
+  printf 'stremio-kai: missing bundled launcher at %s\n' "$script_dir/stremio" >&2
+  exit 1
+fi
+
+exec "$script_dir/stremio" "$@"
+EOF_PORTABLE_LAUNCHER
+chmod 755 "$portable_root/stremio-kai"
 
 deb_output="$output_dir/stremio-kai_${version}_amd64.deb"
 tar_output="$output_dir/stremio-kai_${version}_linux_x64.tar.gz"
 
 dpkg-deb --build "$deb_root" "$deb_output" >/dev/null
-tar -czf "$tar_output" -C "$tar_root" usr
+tar -czf "$tar_output" -C "$workdir/portable-root" stremio-kai
 
 printf '%s\n' "$deb_output"
 printf '%s\n' "$tar_output"
