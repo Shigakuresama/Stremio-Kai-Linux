@@ -13,8 +13,27 @@ fake_runtime="$workspace/runtime"
 fake_launcher="$workspace/stremio"
 fake_server_js="$workspace/server.js"
 custom_kai_assets="$workspace/custom-kai-assets"
+runtime_overwrite_stage="$workspace/runtime-overwrite-stage"
+runtime_overwrite_runtime="$workspace/runtime-overwrite-runtime"
+runtime_overwrite_launcher="$workspace/runtime-overwrite-launcher"
+url_bundle="$workspace/url-bundle"
+no_source_workspace="$workspace/no-source-workspace"
+no_source_bundle="$workspace/no-source-bundle"
+fake_bin="$workspace/fake-bin"
 
-mkdir -p "$fake_source/src" "$fake_build" "$fake_stage" "$fake_bundle" "$fake_runtime" "$custom_kai_assets"
+mkdir -p \
+  "$fake_source/src" \
+  "$fake_build" \
+  "$fake_stage" \
+  "$fake_bundle" \
+  "$fake_runtime" \
+  "$custom_kai_assets" \
+  "$runtime_overwrite_stage" \
+  "$runtime_overwrite_runtime" \
+  "$url_bundle" \
+  "$no_source_workspace" \
+  "$no_source_bundle" \
+  "$fake_bin"
 
 cat > "$fake_source/CMakeLists.txt" <<'EOF_CMAKE'
 cmake_minimum_required(VERSION 3.16)
@@ -84,6 +103,34 @@ cmp -s "$fake_launcher" "$fake_stage/stremio"
 cmp -s "$fake_runtime/stremio-runtime" "$fake_stage/stremio-runtime"
 cmp -s "$fake_server_js" "$fake_stage/server.js"
 
+cat > "$runtime_overwrite_launcher" <<'EOF_OVERWRITE_LAUNCHER'
+#!/usr/bin/env bash
+printf 'launcher\n'
+EOF_OVERWRITE_LAUNCHER
+chmod +x "$runtime_overwrite_launcher"
+
+cat > "$runtime_overwrite_runtime/stremio" <<'EOF_OVERWRITE_RUNTIME_LAUNCHER'
+#!/usr/bin/env bash
+printf 'runtime-launcher\n'
+EOF_OVERWRITE_RUNTIME_LAUNCHER
+chmod +x "$runtime_overwrite_runtime/stremio"
+
+cat > "$runtime_overwrite_runtime/stremio-runtime" <<'EOF_OVERWRITE_RUNTIME'
+#!/usr/bin/env bash
+printf 'runtime\n'
+EOF_OVERWRITE_RUNTIME
+chmod +x "$runtime_overwrite_runtime/stremio-runtime"
+
+"$repo_root/build/linux/stage_linux_runtime.sh" \
+  --stage "$runtime_overwrite_stage" \
+  --launcher-bin "$runtime_overwrite_launcher" \
+  --runtime-bin "$runtime_overwrite_runtime" \
+  --server-js "$fake_server_js" \
+  --kai-assets "$repo_root/portable_config" \
+  --dry-run
+
+cmp -s "$runtime_overwrite_launcher" "$runtime_overwrite_stage/stremio"
+
 bundle_plan="$(
   "$repo_root/build/linux/build_linux_bundle.sh" \
     --dest "$fake_bundle" \
@@ -115,3 +162,41 @@ cmp -s "$workspace/workspace/build/stremio" "$fake_bundle/stremio"
 cmp -s "$fake_runtime/stremio-runtime" "$fake_bundle/stremio-runtime"
 cmp -s "$fake_server_js" "$fake_bundle/server.js"
 cmp -s "$custom_kai_assets/webmods/Custom/marker.txt" "$fake_bundle/portable_config/webmods/Custom/marker.txt"
+
+url_bundle_output="$(
+  "$repo_root/build/linux/build_linux_bundle.sh" \
+    --dest "$url_bundle" \
+    --workspace "$workspace/url-workspace" \
+    --source "$fake_source" \
+    --runtime-bin "$fake_runtime" \
+    --server-js "https://example.invalid/server.js" \
+    --kai-assets "$custom_kai_assets" \
+    --dry-run
+)"
+
+grep -q 'server.js' <<<"$url_bundle_output"
+test -f "$url_bundle/server.js"
+grep -q 'dry-run server.js placeholder' "$url_bundle/server.js"
+
+cat > "$fake_bin/git" <<'EOF_GIT'
+#!/usr/bin/env bash
+if [[ "${1:-}" == "clone" ]]; then
+  echo "unexpected git clone during dry-run" >&2
+  exit 33
+fi
+exec /usr/bin/git "$@"
+EOF_GIT
+chmod +x "$fake_bin/git"
+
+no_source_bundle_output="$(
+  PATH="$fake_bin:$PATH" \
+  "$repo_root/build/linux/build_linux_bundle.sh" \
+    --dest "$no_source_bundle" \
+    --workspace "$no_source_workspace" \
+    --runtime-bin "$fake_runtime" \
+    --server-js "$fake_server_js" \
+    --dry-run
+)"
+
+grep -q 'fetch_upstream.sh' <<<"$no_source_bundle_output"
+test ! -d "$no_source_workspace/upstream"

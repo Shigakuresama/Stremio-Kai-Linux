@@ -84,36 +84,15 @@ build_dir="$workspace/build"
 
 mkdir -p "$workspace" "$build_dir"
 
-if [[ -n "$source_dir" ]]; then
-  upstream_dir="$source_dir"
-  printf '%s: using provided upstream source %s\n' "${0##*/}" "$upstream_dir"
-else
-  printf '%s: fetching upstream source into %s\n' "${0##*/}" "$upstream_dir"
-  "$repo_root/build/linux/fetch_upstream.sh" --dest "$upstream_dir"
-fi
-
 if ((dry_run)); then
+  if [[ -n "$source_dir" ]]; then
+    upstream_dir="$source_dir"
+    printf '%s: using provided upstream source %s\n' "${0##*/}" "$upstream_dir"
+  else
+    printf '%s: dry-run would fetch upstream source into %s\n' "${0##*/}" "$upstream_dir"
+  fi
   printf '[dry-run] fetch_upstream.sh --dest %q\n' "$upstream_dir"
-fi
-printf '%s: syncing Linux overlay into %s\n' "${0##*/}" "$upstream_dir"
-"$repo_root/build/linux/sync_upstream_overlay.sh" --upstream "$upstream_dir"
-
-if ((dry_run)); then
   printf '[dry-run] sync_upstream_overlay.sh --upstream %q\n' "$upstream_dir"
-fi
-printf '%s: building Linux shell in %s\n' "${0##*/}" "$build_dir"
-if ((dry_run)); then
-  "$repo_root/build/linux/build_linux_shell.sh" \
-    --source "$upstream_dir" \
-    --build-dir "$build_dir" \
-    --dry-run
-else
-  "$repo_root/build/linux/build_linux_shell.sh" \
-    --source "$upstream_dir" \
-    --build-dir "$build_dir"
-fi
-
-if ((dry_run)); then
   printf '[dry-run] build_linux_shell.sh --source %q --build-dir %q\n' "$upstream_dir" "$build_dir"
   if [[ ! -e "$launcher_bin" ]]; then
     mkdir -p "$(dirname "$launcher_bin")"
@@ -124,6 +103,22 @@ EOF_LAUNCHER
     chmod +x "$launcher_bin"
     printf '%s: generated dry-run launcher stub at %s\n' "${0##*/}" "$launcher_bin"
   fi
+else
+  if [[ -n "$source_dir" ]]; then
+    upstream_dir="$source_dir"
+    printf '%s: using provided upstream source %s\n' "${0##*/}" "$upstream_dir"
+  else
+    printf '%s: fetching upstream source into %s\n' "${0##*/}" "$upstream_dir"
+    "$repo_root/build/linux/fetch_upstream.sh" --dest "$upstream_dir"
+  fi
+
+  printf '%s: syncing Linux overlay into %s\n' "${0##*/}" "$upstream_dir"
+  "$repo_root/build/linux/sync_upstream_overlay.sh" --upstream "$upstream_dir"
+
+  printf '%s: building Linux shell in %s\n' "${0##*/}" "$build_dir"
+  "$repo_root/build/linux/build_linux_shell.sh" \
+    --source "$upstream_dir" \
+    --build-dir "$build_dir"
 fi
 printf '%s: staging runtime into %s\n' "${0##*/}" "$dest"
 stage_args=(

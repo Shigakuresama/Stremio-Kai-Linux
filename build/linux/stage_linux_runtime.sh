@@ -80,23 +80,27 @@ fi
 
 mkdir -p "$stage_dir"
 
-printf '%s: staging launcher -> %s/stremio\n' "${0##*/}" "$stage_dir"
-install -Dm755 "$launcher_bin" "$stage_dir/stremio"
-
 if [[ -d "$runtime_bin" ]]; then
   printf '%s: staging runtime directory -> %s\n' "${0##*/}" "$stage_dir"
   cp -a "$runtime_bin/." "$stage_dir/"
-  if [[ -f "$stage_dir/stremio-runtime" ]]; then
-    chmod +x "$stage_dir/stremio-runtime"
-  fi
 else
   printf '%s: staging runtime entrypoint -> %s/stremio-runtime\n' "${0##*/}" "$stage_dir"
   install -Dm755 "$runtime_bin" "$stage_dir/stremio-runtime"
 fi
 
+printf '%s: staging launcher -> %s/stremio\n' "${0##*/}" "$stage_dir"
+install -Dm755 "$launcher_bin" "$stage_dir/stremio"
+
+if [[ -f "$stage_dir/stremio-runtime" ]]; then
+  chmod +x "$stage_dir/stremio-runtime"
+fi
+
 if [[ "$server_js" == http://* || "$server_js" == https://* ]]; then
   if ((dry_run)); then
     printf '%s: dry-run would download server.js from %s\n' "${0##*/}" "$server_js"
+    cat > "$stage_dir/server.js" <<'EOF_SERVER_STUB'
+// dry-run server.js placeholder
+EOF_SERVER_STUB
   else
     printf '%s: fetching server.js -> %s/server.js\n' "${0##*/}" "$stage_dir"
     curl -fsSL "$server_js" -o "$stage_dir/server.js"
