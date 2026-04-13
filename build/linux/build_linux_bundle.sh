@@ -115,6 +115,15 @@ fi
 
 if ((dry_run)); then
   printf '[dry-run] build_linux_shell.sh --source %q --build-dir %q\n' "$upstream_dir" "$build_dir"
+  if [[ ! -e "$launcher_bin" ]]; then
+    mkdir -p "$(dirname "$launcher_bin")"
+    cat > "$launcher_bin" <<'EOF_LAUNCHER'
+#!/usr/bin/env bash
+printf 'dry-run launcher stub\n'
+EOF_LAUNCHER
+    chmod +x "$launcher_bin"
+    printf '%s: generated dry-run launcher stub at %s\n' "${0##*/}" "$launcher_bin"
+  fi
 fi
 printf '%s: staging runtime into %s\n' "${0##*/}" "$dest"
 stage_args=(
@@ -132,7 +141,7 @@ fi
 "$repo_root/build/linux/stage_linux_runtime.sh" "${stage_args[@]}"
 
 printf '%s: assembling Linux bundle in %s\n' "${0##*/}" "$dest"
-"$repo_root/build/linux/assemble_linux_bundle.sh" --stage "$dest"
+"$repo_root/build/linux/assemble_linux_bundle.sh" --stage "$dest" --kai-assets "$kai_assets"
 if ((dry_run)); then
   printf '[dry-run] assemble_linux_bundle.sh --stage %q\n' "$dest"
 fi

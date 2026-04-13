@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: assemble_linux_bundle.sh --stage <dir>
+Usage: assemble_linux_bundle.sh --stage <dir> [--kai-assets <dir>]
 USAGE
 }
 
@@ -51,6 +51,7 @@ PY
 }
 
 stage_dir=""
+kai_assets=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --stage)
@@ -60,6 +61,15 @@ while [[ $# -gt 0 ]]; do
         exit 2
       fi
       stage_dir="${2:-}"
+      shift 2
+      ;;
+    --kai-assets)
+      if [[ $# -lt 2 || -z "${2:-}" ]]; then
+        echo "Missing required --kai-assets argument" >&2
+        usage >&2
+        exit 2
+      fi
+      kai_assets="${2:-}"
       shift 2
       ;;
     -h|--help)
@@ -74,15 +84,24 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+script_path="$(canonical_path "${BASH_SOURCE[0]}")"
+script_dir="$(cd "$(dirname "$script_path")" && pwd)"
+repo_root="$(cd "$script_dir/../.." && pwd)"
+
 if [[ -z "$stage_dir" ]]; then
   echo "Missing required --stage argument" >&2
   usage >&2
   exit 2
 fi
 
-script_path="$(canonical_path "${BASH_SOURCE[0]}")"
-script_dir="$(cd "$(dirname "$script_path")" && pwd)"
-repo_root="$(cd "$script_dir/../.." && pwd)"
+if [[ -z "$kai_assets" ]]; then
+  kai_assets="$repo_root/portable_config"
+fi
+
+if [[ ! -d "$kai_assets" ]]; then
+  echo "Missing Kai assets directory: $kai_assets" >&2
+  exit 2
+fi
 resolved_repo_root="$(canonical_path "$repo_root")"
 resolved_stage_dir="$(canonical_path "$stage_dir")"
 
@@ -95,9 +114,9 @@ esac
 
 mkdir -p "$stage_dir"
 rm -rf "$stage_dir/portable_config"
-cp -a "$repo_root/portable_config/." "$stage_dir/portable_config/"
+cp -a "$kai_assets/." "$stage_dir/portable_config/"
 cp -a "$repo_root/build/linux/overlay/portable_config/." "$stage_dir/portable_config/"
-cp "$repo_root/portable_config/script-opts/thumbfast.conf" "$stage_dir/portable_config/script-opts/thumbfast.conf"
+cp "$kai_assets/script-opts/thumbfast.conf" "$stage_dir/portable_config/script-opts/thumbfast.conf"
 
 base_thumbfast="$stage_dir/portable_config/script-opts/thumbfast.conf"
 override_thumbfast="$repo_root/build/linux/overlay/portable_config/script-opts/thumbfast.conf"
