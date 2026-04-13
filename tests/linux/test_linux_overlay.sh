@@ -1,12 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+assembler="$repo_root/build/linux/assemble_linux_bundle.sh"
 stage_dir="$(mktemp -d)"
-trap 'rm -rf "$stage_dir"' EXIT
+sandbox="$(mktemp -d)"
+trap 'rm -rf "$stage_dir" "$sandbox"' EXIT
 
-bash build/linux/assemble_linux_bundle.sh --stage "$stage_dir"
+(
+  cd /tmp
+  bash "$assembler" --stage "$stage_dir"
+)
 
-test -f "$stage_dir/portable_config/script-opts/thumbfast.conf"
-grep -q '^mpv_path=mpv$' "$stage_dir/portable_config/script-opts/thumbfast.conf"
-grep -q '^direct_io=no$' "$stage_dir/portable_config/script-opts/thumbfast.conf"
+thumbfast="$stage_dir/portable_config/script-opts/thumbfast.conf"
+test -f "$thumbfast"
+grep -q '^socket=$' "$thumbfast"
+grep -q '^scale_factor=1$' "$thumbfast"
+grep -q '^direct_io=no$' "$thumbfast"
+grep -q '^mpv_path=mpv$' "$thumbfast"
 test -d "$stage_dir/portable_config/webmods"
+
+mkdir -p "$sandbox/build/linux/overlay/portable_config/script-opts"
+mkdir -p "$sandbox/portable_config"
+cp "$repo_root/build/linux/assemble_linux_bundle.sh" "$sandbox/build/linux/assemble_linux_bundle.sh"
+cp "$repo_root/build/linux/overlay/portable_config/script-opts/thumbfast.conf" "$sandbox/build/linux/overlay/portable_config/script-opts/thumbfast.conf"
+cp -a "$repo_root/portable_config/." "$sandbox/portable_config/"
+chmod +x "$sandbox/build/linux/assemble_linux_bundle.sh"
+
+set +e
+guard_output="$(
+  cd "$sandbox" && bash build/linux/assemble_linux_bundle.sh --stage "$sandbox" 2>&1
+)"
+guard_rc=$?
+set -e
+
+test "$guard_rc" -ne 0
+grep -q 'Refusing to use source tree as stage directory' <<<"$guard_output"
