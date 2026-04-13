@@ -140,3 +140,5 @@ printf '%s: assembling Linux bundle in %s\n' "${0##*/}" "$dest"
 if ((dry_run)); then
   printf '[dry-run] assemble_linux_bundle.sh --stage %q\n' "$dest"
 fi
+
+printf 'bundle_dir=%s\n' "$dest"

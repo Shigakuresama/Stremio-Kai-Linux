@@ -1,0 +1,79 @@
+name: linux-release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    env:
+      SERVER_JS_URL: ${{ vars.STREMIO_SERVER_JS_URL }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          check-latest: true
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            curl \
+            dpkg-dev \
+            file \
+            git \
+            libgtk-4-dev \
+            libmpv-dev \
+            libwebkitgtk-6.0-dev \
+            ninja-build \
+            pkg-config \
+            python3
+
+      - name: Build Linux bundle
+        run: |
+          workspace="$GITHUB_WORKSPACE/.linux-workspace"
+          stage_dir="$GITHUB_WORKSPACE/.linux-bundle"
+          mkdir -p "$workspace" "$stage_dir"
+
+          server_js_url="${SERVER_JS_URL:-https://raw.githubusercontent.com/Zaarrg/stremio-community-v5/5.0.0-beta.21/server.js}"
+          node_bin="$(command -v node)"
+
+          "$GITHUB_WORKSPACE/build/linux/build_linux_bundle.sh" \
+            --dest "$stage_dir" \
+            --workspace "$workspace" \
+            --runtime-bin "$node_bin" \
+            --server-js "$server_js_url"
+
+      - name: Smoke test staged bundle
+        run: bash tests/linux/test_smoke_bundle.sh --stage "$GITHUB_WORKSPACE/.linux-bundle"
+
+      - name: Package Linux artifacts
+        run: |
+          output_dir="$GITHUB_WORKSPACE/dist"
+          mkdir -p "$output_dir"
+          version="${GITHUB_REF_NAME#v}"
+
+          "$GITHUB_WORKSPACE/build/linux/package_linux.sh" \
+            --stage "$GITHUB_WORKSPACE/.linux-bundle" \
+            --version "$version" \
+            --output-dir "$output_dir"
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-release-artifacts
+          path: |
+            dist/stremio-kai_*_amd64.deb
+            dist/stremio-kai_*_linux_x64.tar.gz
