@@ -16,6 +16,9 @@ custom_kai_assets="$workspace/custom-kai-assets"
 runtime_overwrite_stage="$workspace/runtime-overwrite-stage"
 runtime_overwrite_runtime="$workspace/runtime-overwrite-runtime"
 runtime_overwrite_launcher="$workspace/runtime-overwrite-launcher"
+stale_runtime_stage="$workspace/stale-runtime-stage"
+stale_runtime_old="$workspace/stale-runtime-old"
+stale_runtime_new="$workspace/stale-runtime-new"
 url_bundle="$workspace/url-bundle"
 no_source_workspace="$workspace/no-source-workspace"
 no_source_bundle="$workspace/no-source-bundle"
@@ -30,6 +33,9 @@ mkdir -p \
   "$custom_kai_assets" \
   "$runtime_overwrite_stage" \
   "$runtime_overwrite_runtime" \
+  "$stale_runtime_stage" \
+  "$stale_runtime_old" \
+  "$stale_runtime_new" \
   "$url_bundle" \
   "$no_source_workspace" \
   "$no_source_bundle" \
@@ -130,6 +136,41 @@ chmod +x "$runtime_overwrite_runtime/stremio-runtime"
   --dry-run
 
 cmp -s "$runtime_overwrite_launcher" "$runtime_overwrite_stage/stremio"
+
+cat > "$stale_runtime_old/stremio-runtime" <<'EOF_STALE_OLD_RUNTIME'
+#!/usr/bin/env bash
+printf 'runtime-old\n'
+EOF_STALE_OLD_RUNTIME
+chmod +x "$stale_runtime_old/stremio-runtime"
+cat > "$stale_runtime_old/old-addon.txt" <<'EOF_STALE_OLD_ADDON'
+old runtime payload
+EOF_STALE_OLD_ADDON
+
+cat > "$stale_runtime_new/stremio-runtime" <<'EOF_STALE_NEW_RUNTIME'
+#!/usr/bin/env bash
+printf 'runtime-new\n'
+EOF_STALE_NEW_RUNTIME
+chmod +x "$stale_runtime_new/stremio-runtime"
+
+"$repo_root/build/linux/stage_linux_runtime.sh" \
+  --stage "$stale_runtime_stage" \
+  --launcher-bin "$fake_launcher" \
+  --runtime-bin "$stale_runtime_old" \
+  --server-js "$fake_server_js" \
+  --kai-assets "$repo_root/portable_config" \
+  --dry-run
+
+test -f "$stale_runtime_stage/old-addon.txt"
+
+"$repo_root/build/linux/stage_linux_runtime.sh" \
+  --stage "$stale_runtime_stage" \
+  --launcher-bin "$fake_launcher" \
+  --runtime-bin "$stale_runtime_new" \
+  --server-js "$fake_server_js" \
+  --kai-assets "$repo_root/portable_config" \
+  --dry-run
+
+test ! -e "$stale_runtime_stage/old-addon.txt"
 
 bundle_plan="$(
   "$repo_root/build/linux/build_linux_bundle.sh" \

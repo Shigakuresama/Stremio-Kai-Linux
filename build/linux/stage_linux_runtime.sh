@@ -78,6 +78,7 @@ if [[ ! -e "$kai_assets" ]]; then
   exit 2
 fi
 
+rm -rf "$stage_dir"
 mkdir -p "$stage_dir"
 
 if [[ -d "$runtime_bin" ]]; then
