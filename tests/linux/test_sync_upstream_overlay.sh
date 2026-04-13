@@ -56,6 +56,10 @@ grep -q 'src/node/server.cpp' <<<"$sync_output"
 grep -q 'src/utils/config.cpp' <<<"$sync_output"
 grep -q 'src/platform/linux_platform.cpp' <<<"$sync_output"
 
+if pkg-config --exists gtk4 webkitgtk-6.0 mpv; then
+  cmake -S "$workspace/upstream" -B "$workspace/cmake-smoke" >/dev/null
+fi
+
 empty_upstream="$workspace/empty-upstream"
 mkdir -p "$empty_upstream"
 

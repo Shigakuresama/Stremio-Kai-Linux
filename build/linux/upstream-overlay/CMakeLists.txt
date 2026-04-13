@@ -11,9 +11,7 @@ pkg_check_modules(GTK4 REQUIRED gtk4)
 pkg_check_modules(WEBKIT REQUIRED webkitgtk-6.0)
 pkg_check_modules(MPV REQUIRED mpv)
 
-find_package(OpenSSL REQUIRED)
 find_package(CURL REQUIRED)
-find_package(nlohmann_json CONFIG REQUIRED)
 
 add_executable(${PROJECT_NAME}
   src/main.cpp
@@ -43,7 +41,4 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   ${WEBKIT_LIBRARIES}
   ${MPV_LIBRARIES}
   CURL::libcurl
-  OpenSSL::SSL
-  OpenSSL::Crypto
-  nlohmann_json::nlohmann_json
 )

@@ -20,6 +20,15 @@ grep -q 'pkg_check_modules(GTK4 REQUIRED gtk4)' "$overlay/CMakeLists.txt"
 grep -q 'pkg_check_modules(WEBKIT REQUIRED webkitgtk-6.0)' "$overlay/CMakeLists.txt"
 grep -q 'pkg_check_modules(MPV REQUIRED mpv)' "$overlay/CMakeLists.txt"
 
+if grep -q 'find_package(OpenSSL REQUIRED)' "$overlay/CMakeLists.txt"; then
+  echo "unexpected OpenSSL dependency in overlay CMake" >&2
+  exit 1
+fi
+if grep -q 'find_package(nlohmann_json CONFIG REQUIRED)' "$overlay/CMakeLists.txt"; then
+  echo "unexpected nlohmann_json dependency in overlay CMake" >&2
+  exit 1
+fi
+
 grep -q 'GtkApplication' "$overlay/src/main.cpp"
 grep -q -- '--webui-url=' "$overlay/src/main.cpp"
 grep -q -- '--streaming-server-disabled' "$overlay/src/main.cpp"
@@ -50,7 +59,6 @@ cat > "$workspace/config_helper.cpp" <<'CPP'
 #include "platform/linux_platform.h"
 #include "utils/config.h"
 
-#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -66,15 +74,15 @@ CPP
 
 cat > "$workspace/node_helper.cpp" <<'CPP'
 #include "node/server.h"
-#include "platform/linux_platform.h"
 
 #include <glib.h>
 
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
 
-int main(int argc, char** argv) {
+int main() {
   const char* marker = g_getenv("STREMIO_RUNTIME_MARKER");
   if (marker == nullptr || *marker == '\0') {
     std::cerr << "missing marker\n";
@@ -87,34 +95,30 @@ int main(int argc, char** argv) {
   }
 
   for (int i = 0; i < 50; ++i) {
-    if (g_file_test(marker, G_FILE_TEST_EXISTS)) {
+    if (std::filesystem::exists(marker)) {
       break;
     }
     g_usleep(100000);
   }
 
   std::ifstream in(marker);
-  std::string runtime_arg;
-  std::getline(in, runtime_arg);
-  std::cout << runtime_arg << '\n';
+  std::string runtime_path;
+  std::string script_path;
+  std::getline(in, runtime_path);
+  std::getline(in, script_path);
+  std::cout << runtime_path << '\n' << script_path << '\n';
 
   stremio::StopNodeServer();
-  return runtime_arg.empty() ? 3 : 0;
+  return runtime_path.empty() || script_path.empty() ? 3 : 0;
 }
 CPP
 
-bundle_dir="$workspace/bundle"
+bundle_first="$workspace/bundle-first"
+bundle_existing="$workspace/bundle-existing"
 runtime_dir="$workspace/runtime-bin"
-mkdir -p "$bundle_dir/portable_config"
+mkdir -p "$bundle_first/portable_config"
+mkdir -p "$bundle_existing/portable_config"
 mkdir -p "$runtime_dir"
-
-fixture_ini="$bundle_dir/portable_config/stremio-settings.ini"
-cat > "$fixture_ini" <<'EOF_INI'
-[General]
-KeepMe=1
-[User]
-Name=Kai
-EOF_INI
 
 g++ -std=c++20 \
   -I"$overlay/src" \
@@ -123,7 +127,10 @@ g++ -std=c++20 \
   "$overlay/src/platform/linux_platform.cpp" \
   "$overlay/src/utils/config.cpp" \
   $(pkg-config --cflags --libs glib-2.0 gio-2.0 gobject-2.0) \
-  -o "$bundle_dir/config_helper"
+  -o "$workspace/config_helper"
+
+cp "$workspace/config_helper" "$bundle_first/config_helper"
+cp "$workspace/config_helper" "$bundle_existing/config_helper"
 
 g++ -std=c++20 \
   -I"$overlay/src" \
@@ -131,30 +138,69 @@ g++ -std=c++20 \
   "$overlay/src/platform/linux_platform.cpp" \
   "$overlay/src/node/server.cpp" \
   $(pkg-config --cflags --libs glib-2.0 gio-2.0 gobject-2.0) \
-  -o "$bundle_dir/node_helper"
+  -o "$workspace/node_helper"
 
-config_output="$(
+cp "$workspace/node_helper" "$bundle_first/node_helper"
+
+first_run_output="$(
   cd /tmp
-  "$bundle_dir/config_helper"
+  "$bundle_first/config_helper"
 )"
-expected_settings_path="$bundle_dir/portable_config/stremio-settings.ini"
-test "$config_output" = "$expected_settings_path"
+expected_first_run_path="$bundle_first/portable_config/stremio-settings.ini"
+test "$first_run_output" = "$expected_first_run_path"
 
-before_save="$(cat "$fixture_ini")"
+set +e
+if [ -e "$expected_first_run_path" ]; then
+  first_run_exists=0
+else
+  first_run_exists=1
+fi
+set -e
+test "$first_run_exists" -eq 1
 
 save_output="$(
   cd /tmp
-  "$bundle_dir/config_helper" save
+  "$bundle_first/config_helper" save
 )"
-test "$save_output" = "$expected_settings_path"
-after_save="$(cat "$fixture_ini")"
-test "$after_save" = "$before_save"
+test "$save_output" = "$expected_first_run_path"
+test -f "$expected_first_run_path"
+test ! -s "$expected_first_run_path"
+if grep -q 'LaunchSource' "$expected_first_run_path"; then
+  echo "unexpected placeholder settings in first-run portable file" >&2
+  exit 1
+fi
 
-runtime_marker="$workspace/runtime-marker.txt"
+fixture_ini="$bundle_existing/portable_config/stremio-settings.ini"
+cat > "$fixture_ini" <<'EOF_INI'
+[General]
+KeepMe=1
+[User]
+Name=Kai
+EOF_INI
+before_save="$(cat "$fixture_ini")"
+existing_output="$(
+  cd /tmp
+  "$bundle_existing/config_helper"
+)"
+test "$existing_output" = "$bundle_existing/portable_config/stremio-settings.ini"
+after_save="$(
+  cd /tmp
+  "$bundle_existing/config_helper" save
+)"
+test "$after_save" = "$bundle_existing/portable_config/stremio-settings.ini"
+test "$(cat "$fixture_ini")" = "$before_save"
+
+bundle_runtime="$bundle_first/stremio-runtime"
+cat > "$bundle_runtime" <<'EOF_BUNDLE_RUNTIME'
+#!/usr/bin/env bash
+exit 1
+EOF_BUNDLE_RUNTIME
+chmod +x "$bundle_runtime"
+
 cat > "$runtime_dir/stremio-runtime" <<'EOF_RUNTIME'
 #!/usr/bin/env bash
 set -euo pipefail
-printf '%s\n' "$1" > "${STREMIO_RUNTIME_MARKER:?}"
+printf '%s\n%s\n' "$0" "$1" > "${STREMIO_RUNTIME_MARKER:?}"
 sleep 5
 EOF_RUNTIME
 chmod +x "$runtime_dir/stremio-runtime"
@@ -162,8 +208,11 @@ cat > "$runtime_dir/server.js" <<'EOF_SERVER'
 console.log('runtime fallback server');
 EOF_SERVER
 
-node_output="$(
-  cd "$bundle_dir"
-  PATH="$runtime_dir:$PATH" STREMIO_RUNTIME_MARKER="$runtime_marker" "$bundle_dir/node_helper"
+runtime_pair_output="$(
+  cd "$bundle_first"
+  PATH="$runtime_dir:$PATH" STREMIO_RUNTIME_MARKER="$workspace/runtime-marker.txt" "$bundle_first/node_helper"
 )"
-test "$node_output" = "$runtime_dir/server.js"
+expected_runtime_path="$runtime_dir/stremio-runtime"
+expected_script_path="$runtime_dir/server.js"
+test "$(sed -n '1p' <<<"$runtime_pair_output")" = "$expected_runtime_path"
+test "$(sed -n '2p' <<<"$runtime_pair_output")" = "$expected_script_path"

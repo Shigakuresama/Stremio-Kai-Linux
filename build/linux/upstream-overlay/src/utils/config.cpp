@@ -28,15 +28,12 @@ std::string FallbackSettingsPath() {
 }  // namespace
 
 std::string SettingsPath() {
-  const std::string bundled_path =
-      platform::BundleRoot().empty()
-          ? std::string{}
-          : (std::filesystem::path(platform::BundleRoot()) /
-             kPortableConfigSettings)
-                .string();
-  if (!bundled_path.empty() &&
-      g_file_test(bundled_path.c_str(), G_FILE_TEST_EXISTS)) {
-    return bundled_path;
+  const std::string bundle_root = platform::BundleRoot();
+  const std::string portable_config_dir = platform::PortableConfigDir();
+  if (!bundle_root.empty() && !portable_config_dir.empty() &&
+      g_file_test(portable_config_dir.c_str(), G_FILE_TEST_IS_DIR)) {
+    return (std::filesystem::path(bundle_root) / kPortableConfigSettings)
+        .string();
   }
   return FallbackSettingsPath();
 }

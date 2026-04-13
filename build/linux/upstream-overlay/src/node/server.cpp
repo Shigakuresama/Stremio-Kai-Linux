@@ -6,74 +6,66 @@
 #include <unistd.h>
 
 #include <filesystem>
+#include <optional>
 #include <string>
-#include <vector>
 
 #include "../platform/linux_platform.h"
 
 namespace stremio {
 namespace {
 
-GPid g_nodePid = 0;
 constexpr const char* kServerScriptName = "server.js";
+GPid g_nodePid = 0;
 
-std::string ResolveRuntimePath() {
-  const std::string bundled_runtime = platform::BundledRuntimePath();
-  if (!bundled_runtime.empty() &&
-      g_file_test(bundled_runtime.c_str(), G_FILE_TEST_IS_EXECUTABLE)) {
-    return bundled_runtime;
+struct LaunchPair {
+  std::string runtime;
+  std::string script;
+};
+
+std::optional<LaunchPair> ResolveLaunchPair() {
+  const std::string bundle_runtime = platform::BundledRuntimePath();
+  const std::string bundle_script =
+      (std::filesystem::path(platform::BundleRoot()) / kServerScriptName)
+          .string();
+  if (!bundle_runtime.empty() &&
+      g_file_test(bundle_runtime.c_str(), G_FILE_TEST_IS_EXECUTABLE) &&
+      g_file_test(bundle_script.c_str(), G_FILE_TEST_EXISTS)) {
+    return LaunchPair{bundle_runtime, bundle_script};
   }
 
   gchar* runtime_from_path = g_find_program_in_path("stremio-runtime");
   if (runtime_from_path == nullptr || *runtime_from_path == '\0') {
     g_free(runtime_from_path);
-    return {};
+    return std::nullopt;
   }
 
-  std::string resolved_runtime = runtime_from_path;
+  const std::string runtime = runtime_from_path;
   g_free(runtime_from_path);
-  return resolved_runtime;
-}
 
-std::string ResolveServerScriptPath(const std::string& runtime) {
-  if (runtime.empty()) {
-    return {};
+  const std::filesystem::path runtime_dir = std::filesystem::path(runtime).parent_path();
+  const std::filesystem::path adjacent_script = runtime_dir / kServerScriptName;
+  if (!runtime_dir.empty() &&
+      g_file_test(adjacent_script.c_str(), G_FILE_TEST_EXISTS)) {
+    return LaunchPair{runtime, adjacent_script.string()};
   }
 
-  const std::filesystem::path runtime_path(runtime);
-  const std::filesystem::path runtime_dir = runtime_path.parent_path();
-  const std::filesystem::path runtime_script =
-      runtime_dir.empty() ? std::filesystem::path{}
-                         : runtime_dir / kServerScriptName;
-  if (!runtime_script.empty() &&
-      g_file_test(runtime_script.c_str(), G_FILE_TEST_EXISTS)) {
-    return runtime_script.string();
+  if (g_file_test(bundle_script.c_str(), G_FILE_TEST_EXISTS)) {
+    return LaunchPair{runtime, bundle_script};
   }
 
-  const std::string bundle_root = platform::BundleRoot();
-  if (!bundle_root.empty()) {
-    const std::filesystem::path bundle_script =
-        std::filesystem::path(bundle_root) / kServerScriptName;
-    if (g_file_test(bundle_script.c_str(), G_FILE_TEST_EXISTS)) {
-      return bundle_script.string();
-    }
-  }
-
-  return {};
+  return std::nullopt;
 }
 
 }  // namespace
 
 bool StartNodeServer() {
-  const std::string runtime = ResolveRuntimePath();
-  const std::string script = ResolveServerScriptPath(runtime);
-  if (runtime.empty() || script.empty() ||
-      !g_file_test(script.c_str(), G_FILE_TEST_EXISTS)) {
+  const std::optional<LaunchPair> launch_pair = ResolveLaunchPair();
+  if (!launch_pair.has_value()) {
     return false;
   }
 
-  std::string runtime_arg = runtime;
-  std::string script_arg = script;
+  std::string runtime_arg = launch_pair->runtime;
+  std::string script_arg = launch_pair->script;
   char* argv[] = {runtime_arg.data(), script_arg.data(), nullptr};
 
   GError* error = nullptr;
