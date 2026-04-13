@@ -35,7 +35,7 @@
         "4.6.2"
       );
     },
-    GITHUB_URL: "https://github.com/allecsc/Stremio-Kai",
+    GITHUB_URL: "https://github.com/Shigakuresama/Stremio-Kai-Linux",
 
     // Full ISO-639-1 list - Sorted Alphabetically by Label, with English first
     LANGUAGES: [

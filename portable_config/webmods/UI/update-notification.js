@@ -19,8 +19,8 @@
       ).replace(/^v/i, "");
     },
     REPO_URL:
-      "https://api.github.com/repos/allecsc/Stremio-Kai/releases/latest",
-    RELEASES_URL: "https://allecsc.github.io/Stremio-Kai/changelog.html",
+      "https://api.github.com/repos/Shigakuresama/Stremio-Kai-Linux/releases/latest",
+    RELEASES_URL: "https://github.com/Shigakuresama/Stremio-Kai-Linux/releases",
     TOAST_AUTO_HIDE_MS: 30000,
     LOGO_PULSING_MAX_RETRIES: 10,
     LOGO_PULSING_RETRY_INTERVAL_MS: 1000,

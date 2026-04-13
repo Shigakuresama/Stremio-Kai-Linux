@@ -10,16 +10,16 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/PLATFORM-WINDOWS_%2B_LINUX-0078d4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows + Linux">
-  <a href="https://github.com/allecsc/Stremio-Kai/releases">
-    <img src="https://img.shields.io/github/v/release/allecsc/Stremio-Kai?label=DOWNLOAD&style=for-the-badge&color=44cc11&logo=github" alt="Download">
+  <a href="https://github.com/Shigakuresama/Stremio-Kai-Linux/releases">
+    <img src="https://img.shields.io/github/v/release/Shigakuresama/Stremio-Kai-Linux?label=DOWNLOAD&style=for-the-badge&color=44cc11&logo=github" alt="Download">
   </a>
   <a href="https://github.com/allecsc/Stremio-Kai/wiki">
     <img src="https://img.shields.io/badge/DOCS-WIKI-007ec6?style=for-the-badge&logo=gitbook&logoColor=white" alt="Wiki">
   </a>
-  <a href="https://github.com/allecsc/Stremio-Kai/issues">
+  <a href="https://github.com/Shigakuresama/Stremio-Kai-Linux/issues">
     <img src="https://img.shields.io/badge/REPORT-ISSUE-e05d44?style=for-the-badge&logo=github&logoColor=white" alt="Report">
   </a>
-  <img src="https://img.shields.io/github/downloads/allecsc/Stremio-Kai/total?style=for-the-badge&color=6a737d&label=Downloads" alt="Total Downloads">
+  <img src="https://img.shields.io/github/downloads/Shigakuresama/Stremio-Kai-Linux/total?style=for-the-badge&color=6a737d&label=Downloads" alt="Total Downloads">
 </p>
   
 </div>
@@ -93,13 +93,13 @@ Windows downloads remain available, and Linux-enabled releases add Ubuntu-first 
 
 ## **Option 1: Installer (Recommended!)**
 
-1. Download the **Stremio-Kai-Installer.exe** from the [Releases Page](https://github.com/allecsc/Stremio-Kai/releases/latest)
+1. Download the **Stremio-Kai-Installer.exe** from the [Releases Page](https://github.com/Shigakuresama/Stremio-Kai-Linux/releases/latest)
 2. Run the installer and follow the guided setup
 3. Launch Stremio Kai from Start Menu or Desktop shortcut
 
 ## **Option 2: Portable Archive**
 
-1. Download the **Stremio-Kai.7z** archive from the [Releases Page](https://github.com/allecsc/Stremio-Kai/releases/latest)
+1. Download the **Stremio-Kai.7z** archive from the [Releases Page](https://github.com/Shigakuresama/Stremio-Kai-Linux/releases/latest)
 2. Extract the entire contents of the `.7z` archive
 
 ## **Option 3: Winget (New!)**
@@ -122,13 +122,13 @@ winget uninstall Allecsc.StremioKai
 
 ## **Option 4: Ubuntu / Debian `.deb`**
 
-1. Open the [Releases Page](https://github.com/allecsc/Stremio-Kai/releases) and download the newest Linux-enabled **`stremio-kai_*_amd64.deb`** package
+1. Open the [Releases Page](https://github.com/Shigakuresama/Stremio-Kai-Linux/releases) and download the newest Linux-enabled **`stremio-kai_*_amd64.deb`** package
 2. Install it with `sudo apt install ./stremio-kai_<version>_amd64.deb` or `sudo dpkg -i ./stremio-kai_<version>_amd64.deb`
 3. Launch **Stremio Kai** from your app menu or run `stremio-kai`
 
 ## **Option 5: Portable Linux Tarball**
 
-1. Open the [Releases Page](https://github.com/allecsc/Stremio-Kai/releases) and download the newest Linux-enabled **`stremio-kai_*_linux_x64.tar.gz`** archive
+1. Open the [Releases Page](https://github.com/Shigakuresama/Stremio-Kai-Linux/releases) and download the newest Linux-enabled **`stremio-kai_*_linux_x64.tar.gz`** archive
 2. Extract the archive into any writable folder
 3. Run `./stremio-kai` from the extracted directory
 
@@ -144,7 +144,7 @@ winget uninstall Allecsc.StremioKai
 Starting with v4.0, **Stremio Kai Zero is no longer distributed as a separate build**. All features are now toggleable within the Settings page, allowing you to customize your experience from minimal to feature-rich without needing separate downloads.
   
 ### 📣 Support & Contributions:
-- 🐛 Bug Reports & Feature Requests: Please [open an issue](https://github.com/allecsc/Stremio-Kai/issues) on GitHub
+- 🐛 Bug Reports & Feature Requests: Please [open an issue](https://github.com/Shigakuresama/Stremio-Kai-Linux/issues) on GitHub
 - 💬 Feedback Welcome: Suggestions that improve usability or performance are appreciated
 
 <br>

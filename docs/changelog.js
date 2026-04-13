@@ -4,7 +4,7 @@ async function fetchChangelog() {
 
   try {
     const response = await fetch(
-      "https://api.github.com/repos/allecsc/Stremio-Kai/releases",
+      "https://api.github.com/repos/Shigakuresama/Stremio-Kai-Linux/releases",
     );
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const releases = await response.json();
@@ -25,7 +25,7 @@ async function fetchChangelog() {
     console.error("Error fetching changelog:", error);
     container.innerHTML = `
             <div style="text-align:center; color: var(--text-secondary); padding: 2rem;">
-                <p>Failed to load changelog. Please visit the <a href="https://github.com/allecsc/Stremio-Kai/releases" target="_blank" rel="noopener noreferrer" style="color: var(--purple-light);">GitHub releases page</a>.</p>
+                <p>Failed to load changelog. Please visit the <a href="https://github.com/Shigakuresama/Stremio-Kai-Linux/releases" target="_blank" rel="noopener noreferrer" style="color: var(--purple-light);">GitHub releases page</a>.</p>
             </div>
         `;
   }

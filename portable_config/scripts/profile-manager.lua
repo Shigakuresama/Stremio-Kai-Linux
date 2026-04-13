@@ -499,8 +499,11 @@ local function apply_visual_settings(profile_name, icc_enabled, is_hdr_passthrou
     -- 1. ICC Profile Logic
     -- FIXED: Force ICC OFF if HDR Passthrough is active (prevents override during cycling)
     if icc_enabled and not is_hdr_passthrough then
-        mp.set_property("icc-profile-auto", "yes")
-        log("[Visuals] ICC Profile: Validated Auto")
+        mp.set_property("icc-profile", "")
+        if show_osd then
+            mp.osd_message("ICC Auto: Unsupported on Linux", 3)
+        end
+        log("[Visuals] ICC Profile: Unsupported on Linux embedded player")
     else
         mp.set_property("icc-profile", "") -- Clears it (sRGB/Monitor Native)
         local reason = is_hdr_passthrough and "Forced OFF (HDR Passthrough)" or "OFF"
@@ -710,10 +713,8 @@ function try_execute_profile()
     local is_legacy_anime = is_anime and is_interlaced and height <= 576
 
     if vulkan_mode then
-        log("Vulkan mode enabled")
-        mp.set_property("gpu-api", "vulkan")
-        mp.set_property("vulkan-async-compute", "yes")
-        mp.set_property("vulkan-async-transfer", "yes")
+        log("Vulkan mode requested but unsupported on Linux embedded player; keeping OpenGL")
+        vulkan_mode = false
     end
     
     -- Determine base profile

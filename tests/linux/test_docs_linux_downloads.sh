@@ -11,7 +11,7 @@ readme_header_section="$(awk '
 /^---$/ { exit }
 { print }
 ' "$repo_root/README.md")"
-printf '%s\n' "$readme_header_section" | grep -q 'https://github.com/allecsc/Stremio-Kai/releases'
+printf '%s\n' "$readme_header_section" | grep -q 'https://github.com/Shigakuresama/Stremio-Kai-Linux/releases'
 if printf '%s\n' "$readme_header_section" | grep -q 'releases/latest'; then
   echo "README header download link should point to the releases list, not /releases/latest" >&2
   exit 1
@@ -23,19 +23,19 @@ grep -q '\.deb' "$repo_root/README.md"
 grep -q '\.tar.gz' "$repo_root/README.md"
 grep -q 'Windows + Linux' "$repo_root/docs/index.html"
 grep -q 'Is Linux supported\?' "$repo_root/docs/index.html"
-grep -q '"downloadUrl": "https://github.com/allecsc/Stremio-Kai/releases"' "$repo_root/docs/index.html"
+grep -q '"downloadUrl": "https://github.com/Shigakuresama/Stremio-Kai-Linux/releases"' "$repo_root/docs/index.html"
 grep -q 'download-linux-deb' "$repo_root/docs/index.html"
 grep -q 'download-linux-portable' "$repo_root/docs/index.html"
 grep -q 'download-installer' "$repo_root/docs/index.html"
 grep -q 'download-portable' "$repo_root/docs/index.html"
-grep -q 'const RELEASES_URL = "https://github.com/allecsc/Stremio-Kai/releases";' "$repo_root/docs/script.js"
+grep -q 'const RELEASES_URL = "https://github.com/Shigakuresama/Stremio-Kai-Linux/releases";' "$repo_root/docs/script.js"
 
 linux_readme_section="$(awk '
 /Option 4: Ubuntu \/ Debian/ { in_section = 1 }
 /### 🔧 Configuration & Usage:/ { in_section = 0 }
 in_section { print }
 ' "$repo_root/README.md")"
-printf '%s\n' "$linux_readme_section" | grep -q 'https://github.com/allecsc/Stremio-Kai/releases'
+printf '%s\n' "$linux_readme_section" | grep -q 'https://github.com/Shigakuresama/Stremio-Kai-Linux/releases'
 if printf '%s\n' "$linux_readme_section" | grep -q 'releases/latest'; then
   echo "Linux README section should point to the releases list, not /releases/latest" >&2
   exit 1

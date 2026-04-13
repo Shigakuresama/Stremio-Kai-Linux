@@ -1,5 +1,5 @@
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const RELEASES_URL = "https://github.com/allecsc/Stremio-Kai/releases";
+const RELEASES_URL = "https://github.com/Shigakuresama/Stremio-Kai-Linux/releases";
 
 // sessionStorage helper — returns parsed JSON or null
 function getCached(key) {
@@ -52,7 +52,7 @@ async function fetchReleaseData() {
     let releases = getCached("kai_releases");
     if (!releases) {
       const response = await fetch(
-        "https://api.github.com/repos/allecsc/Stremio-Kai/releases",
+        "https://api.github.com/repos/Shigakuresama/Stremio-Kai-Linux/releases",
       );
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       releases = await response.json();
