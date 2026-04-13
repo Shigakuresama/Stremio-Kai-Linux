@@ -58,6 +58,7 @@ grep -q 'src/platform/linux_platform.cpp' <<<"$sync_output"
 
 if pkg-config --exists gtk4 webkitgtk-6.0 mpv; then
   cmake -S "$workspace/upstream" -B "$workspace/cmake-smoke" >/dev/null
+  cmake --build "$workspace/cmake-smoke" --parallel >/dev/null
 fi
 
 empty_upstream="$workspace/empty-upstream"
