@@ -79,7 +79,7 @@ jobs:
             fi
           fi
 
-          if [[ ! "$version" =~ ^[0-9] ]]; then
+          if [[ ! "$version" =~ ^[0-9][A-Za-z0-9.+:~-]*$ ]]; then
             version="0.0.0~dev${GITHUB_RUN_NUMBER}"
           fi
 
