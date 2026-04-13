@@ -80,7 +80,7 @@ jobs:
             fi
           fi
 
-          if [[ ! "$version" =~ ^[0-9][A-Za-z0-9.+:~]*(-[A-Za-z0-9.+:~]+)?$ ]]; then
+          if ! dpkg --validate-thing version "$version" >/dev/null 2>&1; then
             version="0.0.0~dev${GITHUB_RUN_NUMBER}"
           fi
 
