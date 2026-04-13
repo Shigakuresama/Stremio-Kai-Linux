@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Stremio Kai
+Comment=Stremio Kai desktop client
+Exec=/usr/bin/stremio-kai
+Icon=stremio-kai
+Terminal=false
+Categories=AudioVideo;Video;

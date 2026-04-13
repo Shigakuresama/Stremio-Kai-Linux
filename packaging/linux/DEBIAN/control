@@ -1,0 +1,7 @@
+Package: stremio-kai
+Version: __VERSION__
+Section: video
+Priority: optional
+Architecture: amd64
+Maintainer: Stremio Kai <support@stremio.com>
+Description: Stremio Kai desktop client for Linux

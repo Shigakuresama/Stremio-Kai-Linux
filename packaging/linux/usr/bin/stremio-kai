@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+app_dir="/usr/lib/stremio-kai"
+
+if [[ ! -x "$app_dir/stremio" ]]; then
+  printf 'stremio-kai: missing app launcher at %s\n' "$app_dir/stremio" >&2
+  exit 1
+fi
+
+exec "$app_dir/stremio" "$@"
